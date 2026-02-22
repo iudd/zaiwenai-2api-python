@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zaiwen 2API | 智能服务控制中心</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0e14;
+            --bg-card: rgba(16, 22, 32, 0.8);
+            --accent-blue: #00d2ff;
+            --accent-cyan: #3aedff;
+            --text-primary: #e0e6ed;
+            --text-dim: #94a3b8;
+            --danger: #ff4d4f;
+            --success: #52c41a;
+            --terminal-bg: #000000;
+            --border: rgba(58, 237, 255, 0.2);
+            --glow: 0 0 15px rgba(0, 210, 255, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(0, 210, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(58, 237, 255, 0.05) 0%, transparent 40%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(82, 196, 26, 0.1);
+            color: var(--success);
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            border: 1px solid rgba(82, 196, 26, 0.2);
+            box-shadow: 0 0 10px rgba(82, 196, 26, 0.2);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: var(--glow);
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            grid-column: span 12;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 0.5rem 0;
+            color: var(--accent-blue);
+            text-shadow: 0 0 10px rgba(0, 210, 255, 0.3);
+        }
+
+        /* Main Content */
+        .main-column {
+            grid-column: span 8;
+        }
+
+        .side-column {
+            grid-column: span 4;
+        }
+
+        /* Token List */
+        .token-list {
+            list-style: none;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .token-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            border-left: 3px solid var(--accent-blue);
+        }
+
+        .token-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .token-addr {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+        }
+
+        .token-status {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+        }
+
+        .btn-delete {
+            background: rgba(255, 77, 79, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(255, 77, 79, 0.3);
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .btn-delete:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Terminal Logs */
+        .terminal {
+            background: var(--terminal-bg);
+            border: 1px solid #333;
+            border-radius: 8px;
+            height: 500px;
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            overflow-y: auto;
+            color: #d1d1d1;
+            line-height: 1.4;
+        }
+
+        .log-entry {
+            margin-bottom: 4px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 2px;
+        }
+
+        .log-time { color: #666; }
+        .log-level-INFO { color: #3aedff; }
+        .log-level-ERROR { color: #ff4d4f; }
+        .log-level-SUCCESS { color: #52c41a; }
+
+        /* Form */
+        .add-token-form {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            color: white;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 5px var(--accent-blue);
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, var(--accent-blue), var(--accent-cyan));
+            color: #000;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.02);
+            box-shadow: var(--glow);
+        }
+
+        @media (max-width: 1024px) {
+            .main-column, .side-column, .stats-grid > div {
+                grid-column: span 12;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <span style="font-size: 2rem;">⚡</span>
+                <div>
+                    <h1>Zaiwen 2API</h1>
+                    <span style="font-size: 0.7rem; color: var(--text-dim); letter-spacing: 2px;">V2.0 SMART DASHBOARD</span>
+                </div>
+            </div>
+            <div class="status-badge">
+                <div style="width: 8px; height: 8px; background: var(--success); border-radius: 50%; box-shadow: 0 0 5px var(--success);"></div>
+                SYSTEM ONLINE
+            </div>
+        </header>
+
+        <div class="grid">
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="card">
+                    <div class="card-title">🔑 有效 Tokens</div>
+                    <div class="stat-value" id="stat-active">0</div>
+                    <div style="font-size: 0.8rem; color: var(--text-dim);">当前负载均衡池大小</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">🔄 处理请求</div>
+                    <div class="stat-value" id="stat-reqs">---</div>
+                    <div style="font-size: 0.8rem; color: var(--text-dim);">系统运行中</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">🌐 接口延迟</div>
+                    <div class="stat-value">24ms</div>
+                    <div style="font-size: 0.8rem; color: var(--text-dim);">平均响应时间</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📦 连接端口</div>
+                    <div class="stat-value">8345</div>
+                    <div style="font-size: 0.8rem; color: var(--text-dim);">API 服务监听中</div>
+                </div>
+            </div>
+
+            <!-- Logs -->
+            <div class="main-column">
+                <div class="card">
+                    <div class="card-title">📋 实时日志监控流</div>
+                    <div class="terminal" id="terminal">
+                        <div class="log-entry">初始化控制中心...</div>
+                        <div class="log-entry">正在连接至后台流服务...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Token Management -->
+            <div class="side-column">
+                <div class="card">
+                    <div class="card-title">➕ 账号节点接入</div>
+                    <div class="add-token-form">
+                        <input type="text" id="token-input" placeholder="输入新的 API Token...">
+                        <button class="btn-primary" onclick="addToken()">接入</button>
+                    </div>
+                    
+                    <div class="card-title" style="margin-top: 2rem;">🔗 在线账号池</div>
+                    <ul class="token-list" id="token-list">
+                        <!-- Tokens will be loaded here -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const terminal = document.getElementById('terminal');
+        const tokenList = document.getElementById('token-list');
+        const statActive = document.getElementById('stat-active');
+
+        function addLog(msg) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            
+            // Basic level parsing for color
+            let level = 'INFO';
+            if (msg.includes('ERROR')) level = 'ERROR';
+            if (msg.includes('SUCCESS') || msg.includes('OK')) level = 'SUCCESS';
+            
+            entry.innerHTML = `<span class="log-level-${level}">${msg}</span>`;
+            terminal.appendChild(entry);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        async function refreshStats() {
+            try {
+                const res = await fetch('/api/admin/stats');
+                const data = await res.json();
+                statActive.textContent = data.active || 0;
+            } catch (e) {
+                console.error('Failed to fetch stats', e);
+            }
+        }
+
+        async function refreshTokens() {
+            try {
+                const res = await fetch('/api/admin/tokens');
+                const data = await res.json();
+                tokenList.innerHTML = '';
+                data.forEach(t => {
+                    const li = document.createElement('li');
+                    li.className = 'token-item';
+                    li.innerHTML = `
+                        <div class="token-info">
+                            <span class="token-addr">${t.token.substring(0, 12)}...${t.token.substring(t.token.length-4)}</span>
+                            <span class="token-status">ID: ${t.id} | Status: ${t.status}</span>
+                        </div>
+                        <button class="btn-delete" onclick="deleteToken(${t.id})">剔除</button>
+                    `;
+                    tokenList.appendChild(li);
+                });
+            } catch (e) {
+                console.error('Failed to fetch tokens', e);
+            }
+        }
+
+        async function addToken() {
+            const input = document.getElementById('token-input');
+            const token = input.value.trim();
+            if (!token) return;
+
+            try {
+                await fetch('/api/admin/tokens', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({token})
+                });
+                input.value = '';
+                refreshTokens();
+                refreshStats();
+            } catch (e) {
+                alert('添加失败');
+            }
+        }
+
+        async function deleteToken(id) {
+            if (!confirm('确定要剔除此账号节点吗？')) return;
+            try {
+                await fetch(`/api/admin/tokens/${id}`, {method: 'DELETE'});
+                refreshTokens();
+                refreshStats();
+            } catch (e) {
+                alert('删除失败');
+            }
+        }
+
+        // Connect to Logs SSE
+        function connectLogs() {
+            const ev = new EventSource('/api/admin/logs');
+            ev.onmessage = (e) => {
+                const data = JSON.parse(e.data);
+                addLog(data.log);
+            };
+            ev.onerror = () => {
+                addLog('⚠️ 连接中断，正在重连...');
+                ev.close();
+                setTimeout(connectLogs, 3000);
+            };
+        }
+
+        // Init
+        refreshStats();
+        refreshTokens();
+        connectLogs();
+        setInterval(refreshStats, 5000);
+    </script>
+</body>
+</html>
